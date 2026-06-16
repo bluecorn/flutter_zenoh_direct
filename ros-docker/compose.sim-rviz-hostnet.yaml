@@ -1,0 +1,52 @@
+# Simulated px100 + rviz for the DIRECT (no-gateway) client — HOST-NETWORK variant.
+#
+# Brings up the Interbotix px100 simulator (xs_sdk_sim) + rviz inside the
+# px100-robot image. The image entrypoint runs the rmw_zenohd router on the
+# host's :7447. The Flutter app (flutter_zenoh_direct) talks to xs_sdk DIRECTLY
+# over Zenoh — it subscribes to /px100/joint_states and publishes
+# JointGroupCommand straight to xs_sdk. There is NO gateway node in this stack:
+# the app IS the ROS-over-Zenoh participant.
+#
+# Runs on `network_mode: host` (not a published `ports:` mapping) so rmw_zenohd
+# binds the host's [::]:7447 directly — both tcp/127.0.0.1:7447 and
+# tcp/localhost:7447 work, with no docker-bridge/proxy involved. Use this on any
+# host network where host->docker-bridge forwarding is blocked.
+#
+# Usage (host needs a graphical session):
+#   xhost +local:
+#   docker compose -f ros-docker/compose.sim-rviz-hostnet.yaml up
+#   # then, in another terminal:  cd app && flutter run -d linux
+#   #   Connect to tcp/127.0.0.1:7447 -> the live gripper readout tracks the arm;
+#   #   commanding a pose moves the sim arm and rviz mirrors it.
+#   docker compose -f ros-docker/compose.sim-rviz-hostnet.yaml down
+
+name: px100-direct-sim-rviz-hostnet
+
+services:
+  sim:
+    image: ${PX100_IMAGE:-px100-robot:dev}
+    container_name: px100-direct-sim-rviz-hostnet
+    init: true
+    # host networking: rmw_zenohd binds the host's :7447 directly — no bridge,
+    # no docker-proxy, no published port.
+    network_mode: host
+    environment:
+      DISPLAY: ${DISPLAY:-:0}
+      QT_QPA_PLATFORM: xcb
+    devices:
+      - /dev/dri:/dev/dri
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    command:
+      - bash
+      - -c
+      - |
+        set -e
+        echo ">> ensuring urdf_parser_py (xs_sdk_sim dep; rviz2 already present)..."
+        apt-get update -qq
+        apt-get install -y -qq ros-lyrical-urdfdom-py
+        source /opt/ros/lyrical/setup.bash
+        source /root/interbotix_ws/install/setup.bash
+        echo ">> launching sim + rviz (DIRECT: the app talks to xs_sdk over rmw_zenoh, no gateway)..."
+        ros2 launch interbotix_xsarm_control xsarm_control.launch.py \
+          robot_model:=px100 use_sim:=true use_rviz:=true

@@ -1,0 +1,57 @@
+# Real-arm px100 control + rviz for the DIRECT (no-gateway) client.
+#
+# Runs the REAL Interbotix control path (xs_sdk, use_sim:=false) against the
+# physical PincherX-100 via the U2D2 (/dev/ttyDXL), brings up rviz showing the
+# arm's LIVE joint states, and exposes the rmw_zenohd router on :7447. The
+# Flutter app (flutter_zenoh_direct) connects DIRECTLY to xs_sdk over Zenoh:
+# its live gripper readout tracks the real arm, and commanding a pose moves the
+# REAL arm while rviz mirrors it. There is NO gateway node in this stack.
+#
+# PREREQUISITES (full hardware procedure + the U2D2 cold-start warmup live in
+# the sibling stack repo, bluecorn/pincherx-100-docker-lyrical):
+#   - EU 12V 3A PSU on the arm (5.5x2.5mm center-positive; motor LEDs solid).
+#   - U2D2 plugged into the host -> /dev/ttyDXL via the installed udev rule.
+#   - COLD-START WARMUP first on a fresh plug:
+#       (cd ../pincherx-100-docker-lyrical && ./scripts/arm-warmup.sh)  -> expect 5/5 motors.
+#     Without it the bus stays cold and no joint_states appear.
+#   - A running X server + `xhost +local:` so the container can reach it.
+#
+# USAGE
+#   # 1. warm the U2D2 bus (handles the cold-start quirk) — see prereqs above
+#   # 2. let the container reach your X server
+#   xhost +local:
+#   # 3. bring up the real-arm stack + rviz
+#   docker compose -f ros-docker/compose.hardware-rviz.yaml up
+#   # 4. another terminal:  cd app && flutter run -d linux
+#   #    Connect (tcp/localhost:7447) -> command Sleep, then Home -> the REAL arm
+#   #    moves and rviz mirrors it; the gripper readout tracks live.
+#   # 5. park folded (command Sleep), then tear down:
+#   docker compose -f ros-docker/compose.hardware-rviz.yaml down
+
+name: px100-direct-hw-rviz
+
+services:
+  hw:
+    image: ${PX100_IMAGE:-px100-robot:dev}
+    container_name: px100-direct-hw-rviz
+    init: true
+    ports:
+      - "7447:7447"               # rmw_zenohd router (image entrypoint) — the app connects here
+    environment:
+      DISPLAY: ${DISPLAY:-:0}      # rviz draws to the host X server
+      QT_QPA_PLATFORM: xcb
+    devices:
+      - /dev/ttyDXL:/dev/ttyDXL    # the U2D2 USB-serial adapter to the arm (host udev creates this on plug-in)
+      - /dev/dri:/dev/dri          # host GPU render node for rviz (virgl/3D accel)
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw   # X11 socket for rviz
+    command:
+      - bash
+      - -c
+      - |
+        set -e
+        source /opt/ros/lyrical/setup.bash
+        source /root/interbotix_ws/install/setup.bash
+        echo ">> launching REAL px100 control + rviz (DIRECT: no gateway; use_sim:=false)..."
+        ros2 launch interbotix_xsarm_control xsarm_control.launch.py \
+          robot_model:=px100 use_sim:=false use_rviz:=true

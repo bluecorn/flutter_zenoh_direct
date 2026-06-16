@@ -1,0 +1,103 @@
+# flutter_zenoh_direct
+
+A **Flutter app that controls a Trossen Interbotix PincherX-100 arm directly
+over [Zenoh](https://zenoh.io), with no gateway node.** The app is itself a
+participant on the robot's `rmw_zenoh` fabric: it speaks the ROS 2 wire format
+(CDR payloads + the `rmw_zenoh` attachment) straight to the Interbotix `xs_sdk`
+node.
+
+This is the **direct** demo. Its sibling, **`flutter_zenoh_gateway`**, takes the
+opposite approach — a dumb JSON client behind a robot-side C++ Zenoh↔ROS gateway
+node. The two are deliberately different philosophies, not a runtime toggle.
+
+## What it does
+
+- **Reads** `/px100/joint_states`: decodes the ROS 2 CDR payload, runs px100
+  **forward kinematics**, and shows the **live gripper xyz** with a freshness
+  indicator.
+- **Writes** a pose by publishing a `JointGroupCommand` directly to `xs_sdk`
+  (CDR body + the 33-byte `rmw_zenoh` attachment), **fire-and-forget**.
+
+No gateway, no `rosbridge`, no `foxglove_bridge` — the app is the ROS-over-Zenoh
+client.
+
+## Repository layout
+
+```
+flutter_zenoh_direct/
+├── app/                 the Flutter app (MVVM + Riverpod)
+├── zenoh_dart/          the zenoh-dart binding (git submodule, pinned v0.19.0)
+├── ros-docker/          docker composes to run the robot side (sim / hardware)
+├── LICENSE              Apache-2.0
+└── README.md            you are here
+```
+
+## Prerequisites
+
+- **Flutter** (stable) with Linux desktop enabled.
+- **Docker** + the **`px100-robot`** image. Pull and retag the published copy,
+  or override with `PX100_IMAGE`:
+  ```
+  docker pull ghcr.io/hugo-bluecorn/px100-robot:latest
+  docker tag  ghcr.io/hugo-bluecorn/px100-robot:latest px100-robot:dev
+  ```
+- A **graphical session** (`DISPLAY`) for the app window and rviz.
+- Clone with submodules so the `zenoh_dart` binding is present:
+  ```
+  git clone --recurse-submodules <this repo>
+  # or, after a plain clone:
+  git submodule update --init --recursive
+  ```
+
+## Run it — simulator (no hardware)
+
+```
+xhost +local:
+docker compose -f ros-docker/compose.sim-rviz-hostnet.yaml up
+# in another terminal:
+cd app && flutter run -d linux
+```
+
+In the app, connect to **`tcp/127.0.0.1:7447`**. The gripper readout tracks the
+simulated arm; commanding **Home** / **Sleep** moves it and rviz mirrors the
+motion. Tear down with:
+
+```
+docker compose -f ros-docker/compose.sim-rviz-hostnet.yaml down
+```
+
+## Run it — real arm (hardware)
+
+The hardware path needs the physical PincherX-100, its 12V PSU, and the U2D2
+adapter enumerated as `/dev/ttyDXL`. On a **fresh plug**, the U2D2 bus needs a
+one-time **cold-start warmup** before the stack will publish joint states. The
+warmup script and full hardware procedure live in the sibling stack repo,
+**[`bluecorn/pincherx-100-docker-lyrical`](https://github.com/hugo-bluecorn/pincherx-100-docker-lyrical)**
+(`scripts/arm-warmup.sh`, expect `5/5` motors).
+
+```
+# 1. warm the U2D2 bus (from a checkout of the sibling stack repo)
+./scripts/arm-warmup.sh        # expect 5/5 motors
+# 2. let the container reach your X server
+xhost +local:
+# 3. bring up the real-arm stack + rviz
+docker compose -f ros-docker/compose.hardware-rviz.yaml up
+# 4. another terminal:
+cd app && flutter run -d linux
+```
+
+Connect to **`tcp/localhost:7447`**, command **Sleep** then **Home** — the real
+arm moves and rviz mirrors it. Park the arm folded (command **Sleep**) before
+tearing down.
+
+## The wire — what the app puts on Zenoh
+
+The app is a direct `rmw_zenoh` participant. Every publication carries the ROS 2
+key (`<domain_id>/<topic>/<type>/<type_hash>`), a CDR payload, and the mandatory
+`rmw_zenoh` attachment (sequence number, source timestamp, source GID). The app
+mints these itself — there is no translation node in between.
+
+## License
+
+Apache-2.0 — see [LICENSE](LICENSE). © 2026 Bluecorn. A proof-of-concept, not a
+commercial product.
