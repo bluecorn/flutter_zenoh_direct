@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_zenoh_direct/data/services/zenoh_service.dart';
-import 'package:zenoh/zenoh.dart';
+import 'package:zenoh_dart/zenoh.dart';
 
 /// Real two-session zenoh integration for [ZenohService]'s DIRECT seam
 /// (Slice 7): `subscribe(keyExpr) → Stream<Uint8List>` and

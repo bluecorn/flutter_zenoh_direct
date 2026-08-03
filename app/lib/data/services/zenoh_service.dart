@@ -1,8 +1,8 @@
 import 'dart:typed_data';
 
-import 'package:zenoh/zenoh.dart';
+import 'package:zenoh_dart/zenoh.dart';
 
-/// The single `package:zenoh` boundary for the app — pure transport.
+/// The single `package:zenoh_dart` boundary for the app — pure transport.
 ///
 /// Connects to the robot's Zenoh router as a CLIENT. It owns no keys, no
 /// serialization, and no domain types: every public signature exposes only

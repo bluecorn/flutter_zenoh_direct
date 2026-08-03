@@ -36,7 +36,7 @@ class RecordedPublish {
 
 /// A DUMB double of [ZenohService] for the repository tests — it RECORDS and
 /// REPLAYS, it reimplements no robot semantics. Uses `implements` (never the
-/// real ctor) so no FFI / `package:zenoh` is touched.
+/// real ctor) so no FFI / `package:zenoh_dart` is touched.
 ///
 /// `subscribe` records the subscribed key and returns a caller-controllable
 /// stream (push CDR frames with [pushFrame]); `publishWithAttachment` records

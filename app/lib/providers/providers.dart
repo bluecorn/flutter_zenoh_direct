@@ -15,8 +15,9 @@ final sharedPreferencesProvider = Provider<SharedPreferences>(
   (ref) => throw UnimplementedError('Override in main()'),
 );
 
-/// Creates and owns the single [ZenohService] (the `package:zenoh` boundary),
-/// disposing it on teardown. Overridden with a fake in view-model tests.
+/// Creates and owns the single [ZenohService] (the `package:zenoh_dart`
+/// boundary), disposing it on teardown. Overridden with a fake in view-model
+/// tests.
 final zenohServiceProvider = Provider<ZenohService>((ref) {
   final service = ZenohService();
   ref.onDispose(service.dispose);

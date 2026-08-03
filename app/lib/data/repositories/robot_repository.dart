@@ -10,8 +10,8 @@ import 'package:flutter_zenoh_direct/data/services/zenoh_service.dart';
 
 /// The robot boundary the ViewModels talk to.
 ///
-/// Plain Dart only — no `package:zenoh`. It owns BOTH direct legs: a telemetry
-/// read stream (subscribe → CDR decode → FK → [GripperXyz]) and a
+/// Plain Dart only — no `package:zenoh_dart`. It owns BOTH direct legs: a
+/// telemetry read stream (subscribe → CDR decode → FK → [GripperXyz]) and a
 /// fire-and-forget [commandPose] write (encode → publish with the rmw_zenoh
 /// node-identity attachment).
 abstract class RobotRepository {

@@ -12,7 +12,7 @@ import 'dart:typed_data';
 /// is 4 bytes, so no 8-byte alignment ever arises and the only pad is whatever
 /// keeps `uint32`/`float32` fields 4-aligned to the post-header origin.
 ///
-/// Plain Dart — no `package:zenoh`, no I/O.
+/// Plain Dart — no `package:zenoh_dart`, no I/O.
 Uint8List encodeJointGroupCommand({
   required String name,
   required List<double> cmd,

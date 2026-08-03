@@ -2,8 +2,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Persists the app settings — the Zenoh endpoint — over [SharedPreferences].
 ///
-/// Plain Dart only — no `package:zenoh`. The connection view model loads the
-/// endpoint at startup (defaulting to [defaultEndpoint] when none is saved)
+/// Plain Dart only — no `package:zenoh_dart`. The connection view model loads
+/// the endpoint at startup (defaulting to [defaultEndpoint] when none is saved)
 /// and saves it back when the user changes it.
 class SettingsRepository {
   /// Creates a repository backed by the given [SharedPreferences].

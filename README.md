@@ -26,11 +26,20 @@ client.
 ```
 flutter_zenoh_direct/
 ├── app/                 the Flutter app (MVVM + Riverpod)
-├── zenoh_dart/          the zenoh-dart binding (git submodule, pinned v0.19.0)
 ├── ros-docker/          docker composes to run the robot side (sim / hardware)
 ├── LICENSE              Apache-2.0
 └── README.md            you are here
 ```
+
+## Zenoh binding version
+
+This app targets **[`zenoh_dart`](https://pub.dev/packages/zenoh_dart) `^0.20.0`**,
+pinned in `app/pubspec.yaml` and fetched from pub.dev like any other dependency —
+prebuilt native libraries included, no submodule and no native toolchain needed.
+
+Up to and including the EF IoT webinar (June 2026) the binding was vendored as a
+git submodule pinned at `zenoh_dart` v0.19.0. That pre-migration state is tagged
+**`v0.19.0-compat`** if you need to reproduce it.
 
 ## Prerequisites
 
@@ -42,12 +51,8 @@ flutter_zenoh_direct/
   docker tag  ghcr.io/hugo-bluecorn/px100-robot:latest px100-robot:dev
   ```
 - A **graphical session** (`DISPLAY`) for the app window and rviz.
-- Clone with submodules so the `zenoh_dart` binding is present:
-  ```
-  git clone --recurse-submodules <this repo>
-  # or, after a plain clone:
-  git submodule update --init --recursive
-  ```
+- A plain `git clone` is enough — the `zenoh_dart` binding arrives through
+  `flutter pub get` (see [Zenoh binding version](#zenoh-binding-version)).
 
 ## Run it — simulator (no hardware)
 
